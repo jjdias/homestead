@@ -1,6 +1,6 @@
 # Claude Code
 
-The repository (`jjdias/homestead`) is private on GitHub. A private repository is charged for Actions minutes, for the storage its artifacts take, and for paid features. Keep everything within the free allowance, and spend no money the user has not agreed to.
+The repository (`jjdias/homestead`) is public on GitHub, since 2026-12-04. Actions on standard runners are free for a public repository, but the habits below stay: they keep runs short and nothing paid gets turned on. Spend no money the user has not agreed to.
 
 ## GitHub Actions
 
@@ -27,7 +27,7 @@ What runs today, and only this:
 
 - Merge on GitHub once CI passed on the pull request: `gh pr merge <number> --merge --delete-branch`. CI does not run on `master` after the merge, so the pull request's run is the only one.
 - If `master` moved since the branch was cut, merge `origin/master` into the branch first, and let CI run on that. Never merge into `master` locally and push it.
-- Branch protection needs a paid plan for a private repository. Do not turn it on.
+- Do not turn on branch protection unless the user asks.
 
 ## Storage and paid features
 

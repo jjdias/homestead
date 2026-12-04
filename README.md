@@ -26,7 +26,7 @@ Homestead comes with a sample book, *The Tide Keeper*. The first time it runs, t
 
 ## Download
 
-Homestead runs on **Windows 10 and 11** and on **Debian and Ubuntu**. Download the latest release from the [Releases page](https://github.com/jjdias/homestead/releases): an MSI installer and a portable zip for Windows, and a `.deb` for Linux, with a checksum for each file. The repository is private, so downloading needs a GitHub account with access to it.
+Homestead runs on **Windows 10 and 11** and on **Debian and Ubuntu**. Download the latest release from the [Releases page](https://github.com/jjdias/homestead/releases): an MSI installer and a portable zip for Windows, and a `.deb` for Linux, with a checksum for each file.
 
 ## Build from source
 
