@@ -1,0 +1,42 @@
+{
+  "created": "2026-11-25T21:05:53.464019800+00:00",
+  "format": 5,
+  "id": "84231dbf-defb-4263-9a68-6e452683f311",
+  "settings": {
+    "author": "A. Writer",
+    "book_subtitles": [
+      {
+        "book_id": "e733a910-7afb-44f0-99d6-66c23fe918ff",
+        "subtitle": "A Gullhaven Story"
+      }
+    ],
+    "book_word_goals": [
+      {
+        "book_id": "e733a910-7afb-44f0-99d6-66c23fe918ff",
+        "deadline": "2027-09-30",
+        "goal": 60000
+      },
+      {
+        "book_id": "1f745482-6ccd-59d0-b14e-4856698243eb",
+        "goal": 50000
+      }
+    ],
+    "compile_profiles": [],
+    "daily_word_goal": 500,
+    "project_word_goal": 80000,
+    "review": {},
+    "spelling": {
+      "enabled": true,
+      "language": "en_US",
+      "words": [
+        "Gullhaven",
+        "Mara",
+        "Marrie",
+        "Tobin",
+        "Tobs",
+        "Venn"
+      ]
+    }
+  },
+  "title": "The Tide Keeper"
+}

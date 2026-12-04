@@ -1,0 +1,76 @@
+[workspace]
+resolver = "2"
+members = [
+    "apps/desktop",
+    "crates/core",
+    "crates/document",
+    "crates/editor",
+    "crates/project",
+    "crates/manuscript",
+    "crates/storage",
+    "crates/ui",
+    "crates/search",
+    "crates/synchronization",
+    "crates/export",
+    "crates/templates",
+    "crates/spellcheck",
+    "crates/diagnostics",
+    "crates/format",
+    "crates/context",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# No license yet: all rights reserved. Not for crates.io.
+publish = false
+authors = ["Homestead contributors"]
+rust-version = "1.89"
+
+[workspace.dependencies]
+homestead-core = { path = "crates/core" }
+homestead-document = { path = "crates/document" }
+homestead-editor = { path = "crates/editor" }
+homestead-project = { path = "crates/project" }
+homestead-manuscript = { path = "crates/manuscript" }
+homestead-storage = { path = "crates/storage" }
+homestead-ui = { path = "crates/ui" }
+homestead-search = { path = "crates/search" }
+homestead-synchronization = { path = "crates/synchronization" }
+homestead-export = { path = "crates/export" }
+homestead-templates = { path = "crates/templates" }
+homestead-spellcheck = { path = "crates/spellcheck" }
+homestead-diagnostics = { path = "crates/diagnostics" }
+homestead-format = { path = "crates/format" }
+homestead-context = { path = "crates/context" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+thiserror = "2"
+tracing = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+dioxus = { version = "0.6", features = ["desktop"] }
+rfd = "0.15"
+# The fonts installed on the computer, for the compile profile's font list.
+fontdb = "0.24"
+# The Documents folder, where the sample book is copied on the first run.
+dirs = "6"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tokio = { version = "1", features = ["time", "rt"] }
+docx-rs = "0.4"
+# The same zip that docx-rs already builds, for reading compiled files back
+# in tests and for writing EPUB.
+zip = { version = "8.6", default-features = false, features = ["deflate"] }
+# Reads compiled ebooks back in tests, to check every file is well-formed XML.
+# Already in the build through fontdb.
+roxmltree = "0.20"
+tantivy = "0.22"
+spellbook = "0.4"
+
+# The build that is packaged: optimized as one unit and stripped of debug
+# symbols, so the download is small and the program starts quickly.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

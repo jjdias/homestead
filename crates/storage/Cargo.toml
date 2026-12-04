@@ -1,0 +1,16 @@
+[package]
+name = "homestead-storage"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Local-first SQLite project storage, autosave, and backups"
+
+[dependencies]
+chrono.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+homestead-core.workspace = true
+homestead-document.workspace = true
+homestead-format.workspace = true
+homestead-project.workspace = true
+homestead-templates.workspace = true

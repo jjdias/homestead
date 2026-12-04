@@ -1,0 +1,12 @@
+[package]
+name = "homestead-project"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Project metadata, binder hierarchy, and settings"
+
+[dependencies]
+serde.workspace = true
+# Keeps the keys of mindmap.json this program does not know.
+serde_json.workspace = true
+homestead-core.workspace = true

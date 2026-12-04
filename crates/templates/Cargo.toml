@@ -1,0 +1,11 @@
+[package]
+name = "homestead-templates"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Project templates for new writing projects"
+
+[dependencies]
+homestead-core.workspace = true
+homestead-document.workspace = true
+homestead-project.workspace = true

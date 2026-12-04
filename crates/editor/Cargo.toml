@@ -1,0 +1,10 @@
+[package]
+name = "homestead-editor"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Editing sessions, undo/redo, and document statistics"
+
+[dependencies]
+homestead-core.workspace = true
+homestead-document.workspace = true

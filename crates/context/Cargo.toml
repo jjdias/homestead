@@ -1,0 +1,10 @@
+[package]
+name = "homestead-context"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "What a scene needs around it: its place in the book, and the notes linked to it"
+
+[dependencies]
+homestead-core.workspace = true
+homestead-project.workspace = true

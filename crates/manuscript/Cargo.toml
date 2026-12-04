@@ -1,0 +1,10 @@
+[package]
+name = "homestead-manuscript"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Manuscript hierarchy helpers (book, part, chapter, scene)"
+
+[dependencies]
+homestead-core.workspace = true
+homestead-project.workspace = true

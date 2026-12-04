@@ -1,0 +1,15 @@
+[package]
+name = "homestead-format"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Project format 2: scenes as Markdown files that can be read without this program"
+
+[dependencies]
+homestead-core.workspace = true
+homestead-document.workspace = true
+
+[dev-dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
+homestead-project.workspace = true
+homestead-storage.workspace = true

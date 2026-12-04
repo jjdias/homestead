@@ -1,0 +1,11 @@
+[package]
+name = "homestead-spellcheck"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Local spellcheck with Hunspell dictionaries and a project word list"
+
+[dependencies]
+spellbook.workspace = true
+homestead-core.workspace = true
+homestead-document.workspace = true

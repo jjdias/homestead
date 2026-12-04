@@ -1,0 +1,12 @@
+[package]
+name = "homestead-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Shared identifiers, events, errors, and time helpers for Homestead"
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true

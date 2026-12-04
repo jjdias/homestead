@@ -1,0 +1,18 @@
+[package]
+name = "homestead-export"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Independent compile/export pipeline for DOCX, HTML, EPUB, and Markdown"
+
+[dependencies]
+docx-rs.workspace = true
+zip.workspace = true
+homestead-core.workspace = true
+homestead-document.workspace = true
+homestead-format.workspace = true
+homestead-project.workspace = true
+
+[dev-dependencies]
+roxmltree.workspace = true
+homestead-templates.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "homestead-search"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Full-text search (Tantivy)"
+
+[dependencies]
+tantivy.workspace = true
+homestead-core.workspace = true
