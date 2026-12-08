@@ -11,7 +11,7 @@ Open **The Ferry In** and look at its box: "The reader should not trust her reas
 
 ## Connected
 
-Under the box, **Connected** lists the scene's keywords and the notes it is tied to. Click a keyword to narrow the notes to it, or a note to open it.
+Under the box, **Connected** lists the scene's keywords and the notes it is tied to. Click a keyword to narrow the Book tab to the scenes that carry it, or a note to open it.
 
 ## Notes in this scene
 

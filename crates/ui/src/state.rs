@@ -3184,6 +3184,16 @@ impl StudioState {
         self.open_menu = None;
     }
 
+    /// Narrow the book to a keyword, as `#keyword` in the Book tab's search,
+    /// and bring the Book tab forward; the same keyword again clears the
+    /// search. The notes keep their own filters.
+    pub fn show_keyword_in_book(&mut self, name: &str) {
+        let asked = KeywordQuery::quoted(name);
+        self.search = if self.search.trim() == asked { String::new() } else { asked };
+        self.library_tab = LibraryTab::Book;
+        self.open_menu = None;
+    }
+
     /// Rename a keyword on every item that carries it, its children and
     /// saved filters with it. A name already in use merges the two, after a
     /// second Enter. The status line offers Undo.
@@ -5471,6 +5481,30 @@ mod tests {
     /// The Book tab and the Notes tab each keep their own search: what is
     /// typed on one narrows only its own list. In one list, one search
     /// narrows both.
+    #[test]
+    fn a_connected_keyword_narrows_the_book() {
+        let (mut state, dir) = open_state("connected-keyword");
+        let tagged = state.selected.unwrap();
+        state.add_node(NodeKind::Scene);
+        let other = state.selected.unwrap();
+        state.add_keyword(tagged, "act two");
+        let scenes = |state: &StudioState| -> Vec<Id> {
+            state.binder_rows().into_iter().filter(|row| row.kind == NodeKind::Scene).map(|row| row.id).collect()
+        };
+
+        state.library_tab = LibraryTab::Notes;
+        state.show_keyword_in_book("act two");
+        assert_eq!(state.library_tab, LibraryTab::Book, "the narrowed book is in sight");
+        assert_eq!(state.search, r#"#"act two""#, "the search says what narrows it");
+        assert_eq!(scenes(&state), [tagged]);
+        assert_eq!(state.notes_keyword, None, "the notes are left alone");
+
+        state.show_keyword_in_book("act two");
+        assert!(state.search.is_empty(), "the same keyword again lets it go");
+        assert_eq!(scenes(&state), [tagged, other]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn each_library_tab_keeps_its_own_search() {
         let (mut state, dir) = open_state("tab-search");

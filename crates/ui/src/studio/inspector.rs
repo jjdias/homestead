@@ -227,13 +227,13 @@ fn ConnectedChips(id: Id) -> Element {
                             button {
                                 class: "keyword-chip connected-chip",
                                 key: "k-{word}",
-                                title: "Show what has this keyword",
+                                title: "Show the scenes with this keyword",
                                 // The key and the label read the word too, so
                                 // the click gets its own copy (a release build
                                 // reads them after the click takes it).
                                 onclick: {
                                     let word = word.clone();
-                                    move |_| state.write().choose_keyword(&word)
+                                    move |_| state.write().show_keyword_in_book(&word)
                                 },
                                 "{word}"
                             }
