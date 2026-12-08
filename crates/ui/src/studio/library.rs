@@ -708,7 +708,7 @@ mod tests {
         let styles = include_str!("../../assets/style.css");
         let start = styles.find(".library-head .menu {").expect("a rule for the head's menus");
         let rule = &styles[start..start + styles[start..].find('}').unwrap()];
-        for declaration in ["position: fixed", "top: auto", "left: auto"] {
+        for declaration in ["position: fixed", "top: auto", "left: auto", "max-height:", "overflow-y: auto", "overflow-x: hidden"] {
             assert!(rule.contains(declaration), "{declaration} in {rule}");
         }
         assert!(styles.contains(".panel-slot {") && styles.contains("overflow: hidden"), "the slot still clips its slide");
