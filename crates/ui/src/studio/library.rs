@@ -20,14 +20,15 @@ pub(super) fn Library() -> Element {
     let selected = state.read().selected;
     let rows = state.read().binder_rows();
     let note_rows = state.read().note_rows();
-    // Above the folders while nothing is searched for.
-    let (pinned_rows, recent_rows) = if state.read().search.trim().is_empty() {
+    // Above the folders while the notes are not narrowed.
+    let (pinned_rows, recent_rows) = if !state.read().notes_narrowed() {
         (state.read().pinned_note_rows(), state.read().recent_note_rows())
     } else {
         (Vec::new(), Vec::new())
     };
     let notes_order = state.read().notes_order();
-    let search = state.read().search.clone();
+    let search = state.read().library_search().to_string();
+    let notes_narrowed = state.read().notes_narrowed();
     let tab = state.read().library_tab;
     // One list shows both; otherwise the tab says which.
     let one_list = state.read().library_one_list();
@@ -164,7 +165,7 @@ pub(super) fn Library() -> Element {
                 title: "Ctrl+F. #plot for a keyword, -#plot to leave it out.",
                 aria_label: "Search the binder",
                 value: "{search}",
-                oninput: move |event| state.write().search = event.value(),
+                oninput: move |event| *state.write().library_search_mut() = event.value(),
             }
             if !one_list {
                 div { class: "review-tabs library-tabs", role: "tablist", aria_label: "Library",
@@ -253,7 +254,7 @@ pub(super) fn Library() -> Element {
                             option { value: "{order.as_str()}", selected: order == notes_order, "{order.label()}" }
                         }
                     }
-                    if !show_book && !search.trim().is_empty() && note_rows.is_empty() {
+                    if !show_book && notes_narrowed && note_rows.is_empty() {
                         p { class: "hint library-empty", "Nothing matches." }
                     }
                     for row in note_rows {
@@ -808,8 +809,8 @@ fn FilterSection() -> Element {
 }
 
 /// Every keyword as a tree with how many items carry it. A click narrows
-/// the scene list, the mind map, and the outliner to it and what is nested
-/// under it; a second click, or Escape, lets it go.
+/// the notes to it and what is nested under it, and leaves the book's list
+/// as it is; a second click, or Escape, lets it go.
 #[component]
 fn KeywordSection() -> Element {
     let mut state = use_context::<Signal<StudioState>>();
@@ -817,7 +818,7 @@ fn KeywordSection() -> Element {
     if rows.is_empty() {
         return rsx! {};
     }
-    let chosen = state.read().keyword_filter.clone();
+    let chosen = state.read().notes_keyword.clone();
     let sort = state.read().keyword_sort;
     let (sort_label, next_sort) = match sort {
         KeywordSort::Name => ("By name", KeywordSort::Count),

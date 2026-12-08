@@ -228,6 +228,7 @@ pub struct KeywordSnapshot {
     keywords: Vec<homestead_project::Keyword>,
     filters: Vec<SavedFilter>,
     chosen: Option<String>,
+    notes_chosen: Option<String>,
 }
 
 /// A book, part, chapter, folder, or scene the Go to box can open.
@@ -518,7 +519,10 @@ pub struct StudioState {
     pub session: Option<EditorSession>,
     pub editor_text: String,
     pub editor_epoch: u64,
+    /// The Book tab's search, and the one search of the library in one list.
     pub search: String,
+    /// The Notes tab's own search: what is typed there narrows only the notes.
+    pub notes_search: String,
     pub manuscript_index: Rc<RefCell<ManuscriptIndex>>,
     /// The map laid out by its links, for the items and links it was
     /// worked out from, so it is worked out again only when they change.
@@ -570,9 +574,12 @@ pub struct StudioState {
     pub filter_selection: Option<Id>,
     /// The saved filter the filter form is changing, or `None` for a new one.
     pub editing_filter: Option<Id>,
-    /// The keyword the scene list, the mind map, and the outliner are
-    /// narrowed to, chosen in the library or their keyword menu.
+    /// The keyword the mind map and the outliner are narrowed to, chosen in
+    /// their keyword menu.
     pub keyword_filter: Option<String>,
+    /// The keyword the notes are narrowed to, chosen in the Notes tab's list
+    /// of keywords. The book's list is not narrowed by it.
+    pub notes_keyword: Option<String>,
     /// Entries the open scene's text names that it is not linked to, found
     /// when it is opened or saved (`refresh_named_here`).
     pub named_here: Vec<Id>,
@@ -694,6 +701,7 @@ impl Default for StudioState {
             editor_text: String::new(),
             editor_epoch: 0,
             search: String::new(),
+            notes_search: String::new(),
             manuscript_index: Rc::new(RefCell::new(ManuscriptIndex::new())),
             graph_cache: Rc::new(RefCell::new(None)),
             link_index: HashMap::new(),
@@ -719,6 +727,7 @@ impl Default for StudioState {
             filter_selection: None,
             editing_filter: None,
             keyword_filter: None,
+            notes_keyword: None,
             named_here: Vec::new(),
             hidden_named: Vec::new(),
             keyword_sort: KeywordSort::Name,
@@ -2769,9 +2778,8 @@ impl StudioState {
 
     /// The binder's rows: the manuscript's books, parts, chapters, folders,
     /// and the scenes in them, each at its depth, leaving out what is inside
-    /// a folded one. Narrowed by a search, a saved filter, or a keyword
-    /// chosen in the library, it holds the scenes that match and
-    /// what they are in, unfolded.
+    /// a folded one. Narrowed by the Book tab's search or a saved filter, it
+    /// holds the scenes that match and what they are in, unfolded.
     pub fn binder_rows(&self) -> Vec<BinderRow> {
         let mut rows = Vec::new();
         if let Some(draft) = self.binder.draft_root() {
@@ -2782,13 +2790,14 @@ impl StudioState {
     }
 
     /// The Notes' rows: its folders and notes, each at its depth, leaving out
-    /// what is inside a folded folder. A search narrows them, as it does the
-    /// manuscript: to the notes that match and the folders they are in.
+    /// what is inside a folded folder. Their own search, and a keyword
+    /// chosen in their tab, narrow them: to the notes that match and the
+    /// folders they are in.
     pub fn note_rows(&self) -> Vec<BinderRow> {
         let Some(root) = self.binder.notes_root() else {
             return Vec::new();
         };
-        let query = self.search.trim().to_string();
+        let query = self.notes_query().trim().to_string();
         let hits = if query.is_empty() { HashSet::new() } else { self.manuscript_index.borrow().search(&query) };
         let mut rows = Vec::new();
         self.push_note_rows(root.id, 0, &query, &hits, &mut rows);
@@ -2797,7 +2806,12 @@ impl StudioState {
 
     fn push_note_rows(&self, parent: Id, depth: u32, query: &str, hits: &HashSet<Id>, rows: &mut Vec<BinderRow>) {
         let in_notes = |node: &&BinderNode| matches!(node.kind, NodeKind::Folder | NodeKind::Note);
-        let matches = |id: Id| binder_matches(&self.binder, id, query, hits);
+        let keyword = self.notes_keyword.as_deref();
+        let narrowed = !query.is_empty() || keyword.is_some();
+        let matches = |id: Id| {
+            keyword.is_none_or(|wanted| self.binder.keywords_through(id).iter().any(|word| keyword_covers(wanted, word)))
+                && binder_matches(&self.binder, id, query, hits)
+        };
         let mut children: Vec<&BinderNode> = self.binder.children(Some(parent)).into_iter().filter(in_notes).collect();
         // Folders stay first, as arranged; the notes follow in the order chosen.
         match self.notes_order() {
@@ -2812,12 +2826,12 @@ impl StudioState {
                 continue;
             }
             let inside = self.items_inside(node.id);
-            let visible = query.is_empty() || matches(node.id) || inside.iter().any(|id| matches(*id));
+            let visible = !narrowed || matches(node.id) || inside.iter().any(|id| matches(*id));
             if !visible {
                 continue;
             }
             let has_children = self.binder.children(Some(node.id)).into_iter().any(|child| in_notes(&child));
-            let collapsed = has_children && query.is_empty() && self.is_collapsed(node.id);
+            let collapsed = has_children && !narrowed && self.is_collapsed(node.id);
             rows.push(self.binder_row(node, depth, has_children, collapsed));
             if has_children && !collapsed {
                 self.push_note_rows(node.id, depth + 1, query, hits, rows);
@@ -2935,14 +2949,14 @@ impl StudioState {
     }
 
     /// The scenes the binder shows while it is narrowed, or `None` when it
-    /// shows them all: a saved filter's matches from every book, those of a
-    /// chosen keyword, and those the search finds (`#plot`
+    /// shows them all: a saved filter's matches from every book, and those
+    /// the Book tab's search finds (`#plot`
     /// and `-#plot` are keywords; a chapter whose name matches keeps its
     /// scenes).
     pub fn shown_scenes(&self) -> Option<HashSet<Id>> {
         let filter = self.shown_filter();
         let searching = !self.search.trim().is_empty();
-        if filter.is_none() && !self.narrowed() && !searching {
+        if filter.is_none() && !searching {
             return None;
         }
         let scenes: Vec<Id> = match &filter {
@@ -2973,7 +2987,6 @@ impl StudioState {
         Some(
             scenes
                 .into_iter()
-                .filter(|scene| self.chosen_allows(*scene))
                 .filter(|scene| self.binder.keywords_match(*scene, &query.with, false, &query.without))
                 .filter(|scene| titled(*scene) || binder_matches(&self.binder, *scene, &query.text, &hits))
                 .collect(),
@@ -3157,19 +3170,18 @@ impl StudioState {
         }
     }
 
-    /// Narrow the scene list, the mind map, and the outliner to a keyword
-    /// and what is nested under it, as a search narrows them; choosing it
-    /// again lets it go. Another mode gives way to the page.
+    /// Narrow the notes to a keyword and what is nested under it, as their
+    /// search narrows them; choosing it again lets it go. The book's list
+    /// keeps its own filters. The Notes tab comes forward, so that what it
+    /// narrows is in sight.
     pub fn choose_keyword(&mut self, name: &str) {
-        if self.keyword_filter.as_deref().is_some_and(|kept| same_keyword(kept, name)) {
-            self.keyword_filter = None;
+        if self.notes_keyword.as_deref().is_some_and(|kept| same_keyword(kept, name)) {
+            self.notes_keyword = None;
             return;
         }
-        self.keyword_filter = Some(name.to_string());
+        self.notes_keyword = Some(name.to_string());
+        self.library_tab = LibraryTab::Notes;
         self.open_menu = None;
-        if !matches!(self.mode, WorkspaceMode::Writing | WorkspaceMode::MindMap | WorkspaceMode::Outliner) {
-            self.mode = WorkspaceMode::Writing;
-        }
     }
 
     /// Rename a keyword on every item that carries it, its children and
@@ -3205,6 +3217,7 @@ impl StudioState {
             keywords: self.binder.keywords.clone(),
             filters: self.binder.filters.clone(),
             chosen: self.keyword_filter.clone(),
+            notes_chosen: self.notes_keyword.clone(),
         };
         match self.binder.rename_keyword(old, &new) {
             Err(why) => self.status = why,
@@ -3213,8 +3226,10 @@ impl StudioState {
                     return;
                 }
                 self.renaming_keyword = None;
-                if self.keyword_filter.as_deref().is_some_and(|chosen| keyword_covers(old, chosen)) {
-                    self.keyword_filter = Some(new.clone());
+                for chosen in [&mut self.keyword_filter, &mut self.notes_keyword] {
+                    if chosen.as_deref().is_some_and(|kept| keyword_covers(old, kept)) {
+                        *chosen = Some(new.clone());
+                    }
                 }
                 self.status = if merges {
                     format!("Merged “{old}” into “{new}” on {items}.")
@@ -3578,9 +3593,40 @@ impl StudioState {
         }
     }
 
-    /// Let go of the chosen keyword. Returns whether one was chosen.
+    /// Let go of the chosen keywords, the notes' and the mind map's.
+    /// Returns whether one was chosen.
     pub fn clear_keyword_filter(&mut self) -> bool {
-        self.keyword_filter.take().is_some()
+        let notes = self.notes_keyword.take().is_some();
+        self.keyword_filter.take().is_some() || notes
+    }
+
+    /// The search of the tab the library shows: the Notes tab has its own,
+    /// and one list has one search.
+    pub fn library_search(&self) -> &str {
+        if self.library_tab == LibraryTab::Notes && !self.library_one_list() {
+            &self.notes_search
+        } else {
+            &self.search
+        }
+    }
+
+    pub fn library_search_mut(&mut self) -> &mut String {
+        if self.library_tab == LibraryTab::Notes && !self.library_one_list() {
+            &mut self.notes_search
+        } else {
+            &mut self.search
+        }
+    }
+
+    /// What narrows the notes: their tab's search, or in one list the one
+    /// search.
+    pub fn notes_query(&self) -> &str {
+        if self.library_one_list() { &self.search } else { &self.notes_search }
+    }
+
+    /// Whether the notes are narrowed, by their search or a keyword.
+    pub fn notes_narrowed(&self) -> bool {
+        !self.notes_query().trim().is_empty() || self.notes_keyword.is_some()
     }
 
     /// Whether the scene list, the mind map, and the outliner are narrowed
@@ -4711,6 +4757,7 @@ impl StudioState {
                 self.binder.keywords = snapshot.keywords;
                 self.binder.filters = snapshot.filters;
                 self.keyword_filter = snapshot.chosen;
+                self.notes_keyword = snapshot.notes_chosen;
                 if self.persist_binder() {
                     self.status = "Put the keywords back.".into();
                 }
@@ -5369,30 +5416,46 @@ mod tests {
         }
     }
 
-    /// A keyword chosen in the library's list narrows the scene list to
-    /// what carries it or one nested under it; choosing it again, or
-    /// Escape's `clear_keyword_filter`, lets it go.
+    /// A keyword chosen in the Notes tab's list narrows the notes to what
+    /// carries it or one nested under it, and leaves the scene list as it
+    /// is; choosing it again, or Escape's `clear_keyword_filter`, lets it go.
     #[test]
-    fn a_keyword_from_the_library_narrows_the_scene_list_and_folds() {
+    fn a_keyword_from_the_library_narrows_the_notes_not_the_scenes() {
         let (mut state, dir) = open_state("keyword-list");
         let tagged = state.selected.unwrap();
         state.add_node(NodeKind::Scene);
         let other = state.selected.unwrap();
         state.add_keyword(tagged, "plot/subplot");
         state.add_keyword(other, "flashback");
-        let shown = |state: &StudioState| -> Vec<Id> {
+        let marked = state.add_in_notes(NodeKind::Note).unwrap();
+        let plain = state.add_in_notes(NodeKind::Note).unwrap();
+        state.add_keyword(marked, "plot/subplot");
+        let scenes = |state: &StudioState| -> Vec<Id> {
             state.binder_rows().into_iter().filter(|row| row.kind == NodeKind::Scene).map(|row| row.id).collect()
         };
-        assert_eq!(shown(&state), [tagged, other]);
+        let notes = |state: &StudioState| -> Vec<Id> {
+            state.note_rows().into_iter().filter(|row| row.kind == NodeKind::Note).map(|row| row.id).collect()
+        };
+        assert_eq!(scenes(&state), [tagged, other]);
+        assert!(notes(&state).contains(&marked) && notes(&state).contains(&plain));
 
-        state.mode = WorkspaceMode::History;
+        state.library_tab = LibraryTab::Book;
         state.choose_keyword("Plot");
-        assert_eq!(state.mode, WorkspaceMode::Writing, "the list is beside the page");
-        assert_eq!(shown(&state), [tagged], "plot brings plot/subplot");
+        assert_eq!(state.library_tab, LibraryTab::Notes, "the narrowed notes are in sight");
+        assert_eq!(notes(&state), [marked], "plot brings plot/subplot");
+        assert_eq!(scenes(&state), [tagged, other], "the book's list is not narrowed");
+        assert_eq!(state.shown_scenes(), None);
         state.choose_keyword("plot");
-        assert_eq!(shown(&state), [tagged, other], "the same keyword again lets it go");
+        assert!(notes(&state).contains(&plain), "the same keyword again lets it go");
         state.choose_keyword("flashback");
         assert!(state.clear_keyword_filter() && !state.clear_keyword_filter());
+
+        // The mind map's and the outliner's own keyword leaves the book's
+        // list and the notes as they are.
+        state.keyword_filter = Some("flashback".into());
+        assert_eq!(scenes(&state), [tagged, other]);
+        assert!(notes(&state).contains(&plain));
+        state.keyword_filter = None;
 
         let names = |state: &StudioState| -> Vec<String> { state.keyword_list().into_iter().map(|row| row.name).collect() };
         assert_eq!(names(&state), ["flashback", "plot", "plot/subplot"]);
@@ -5402,6 +5465,38 @@ mod tests {
         state.add_keyword(other, "plot/twist");
         state.keyword_sort = KeywordSort::Count;
         assert_eq!(names(&state), ["plot", "plot/subplot", "plot/twist", "flashback"]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The Book tab and the Notes tab each keep their own search: what is
+    /// typed on one narrows only its own list. In one list, one search
+    /// narrows both.
+    #[test]
+    fn each_library_tab_keeps_its_own_search() {
+        let (mut state, dir) = open_state("tab-search");
+        let scene = state.selected.unwrap();
+        state.rename_item(scene, "Harbor at dawn");
+        let note = state.add_in_notes(NodeKind::Note).unwrap();
+        state.rename_item(note, "Lighthouse keeper");
+        let has = |rows: Vec<BinderRow>, id: Id| rows.iter().any(|row| row.id == id);
+
+        state.library_tab = LibraryTab::Notes;
+        *state.library_search_mut() = "lighthouse".into();
+        assert!(has(state.note_rows(), note));
+        assert!(has(state.binder_rows(), scene), "the Notes tab's search leaves the book's list alone");
+        assert_eq!(state.shown_scenes(), None);
+
+        state.library_tab = LibraryTab::Book;
+        assert_eq!(state.library_search(), "", "the Book tab has its own search");
+        *state.library_search_mut() = "nothing like it".into();
+        assert!(!has(state.binder_rows(), scene));
+        assert!(has(state.note_rows(), note), "the Book tab's search leaves the notes alone");
+        state.library_tab = LibraryTab::Notes;
+        assert_eq!(state.library_search(), "lighthouse");
+
+        state.set_library_one_list(true);
+        assert_eq!(state.library_search(), "nothing like it", "one list, one search");
+        assert!(!has(state.note_rows(), note), "and it narrows the notes too");
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -5422,7 +5517,7 @@ mod tests {
         assert_eq!(state.binder.get(tagged).unwrap().keywords, ["thread/subplot"]);
         assert!(state.status.contains("on 1 item"), "{}", state.status);
         assert_eq!(state.renaming_keyword, None);
-        assert_eq!(state.keyword_filter.as_deref(), Some("thread"), "the chosen keyword follows");
+        assert_eq!(state.notes_keyword.as_deref(), Some("thread"), "the chosen keyword follows");
         let binder = state.project_root().unwrap().join("binder.json");
         let saved = std::fs::read_to_string(&binder).unwrap();
         assert!(saved.contains("thread/subplot") && !saved.contains("plot/subplot"));
@@ -5430,7 +5525,7 @@ mod tests {
         assert!(state.undo_offered());
         state.take_undo_offer();
         assert_eq!(state.binder.get(tagged).unwrap().keywords, ["plot/subplot"]);
-        assert_eq!(state.keyword_filter.as_deref(), Some("plot"));
+        assert_eq!(state.notes_keyword.as_deref(), Some("plot"));
         assert!(std::fs::read_to_string(&binder).unwrap().contains("plot/subplot"));
 
         state.rename_keyword("plot", "Story");
@@ -6249,7 +6344,7 @@ mod tests {
     }
 
     /// The library's Notes section holds the folders and notes under Notes,
-    /// and the search narrows it.
+    /// and its own search narrows it.
     #[test]
     fn the_library_lists_notes_and_a_search_narrows_them() {
         let (mut state, dir) = open_state("note-rows");
@@ -6260,10 +6355,10 @@ mod tests {
         assert_eq!(rows[1], ("Research".to_string(), 0));
         assert!(rows.contains(&("Mara".to_string(), 1)) && rows.contains(&("Port Ely".to_string(), 1)), "{rows:?}");
 
-        state.search = "harbor".into();
+        state.notes_search = "harbor".into();
         let found: Vec<String> = state.note_rows().into_iter().map(|row| row.title).collect();
         assert_eq!(found, ["Research", "Port Ely"], "the note that matches and its folder");
-        state.search.clear();
+        state.notes_search.clear();
 
         // + Note adds inside the chosen folder of notes.
         let research = state.binder.get(mara).unwrap().parent_id.unwrap();

@@ -14,11 +14,11 @@ In **Context**, type a keyword and press **Enter**. A slash nests one: Tobin at 
 
 ## The keyword list
 
-Under the notes in the **Notes** tab, **Keywords** lists them as a tree, with how many items carry each. Click **secret**: the binder shows only those scenes. Click it again, or press **Escape**, to see everything. The pencil renames a keyword on every item at once.
+Under the notes in the **Notes** tab, **Keywords** lists them as a tree, with how many items carry each. Click **secret**: the notes narrow to those that carry it, and the **Book** tab stays as it is. Click it again, or press **Escape**, to see everything. The pencil renames a keyword on every item at once.
 
 ## In the search
 
-In the search at the top of the binder, a hash sign and a keyword asks for it, and a minus sign before the hash leaves it out.
+In the **Book** tab's search, a hash sign and a keyword asks for it, and a minus sign before the hash leaves it out: #secret shows only those scenes. The **Notes** tab has a search of its own.
 
 ## Saved filters
 
