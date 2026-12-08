@@ -699,6 +699,21 @@ pub(super) fn IconButton(name: String, open: bool, onclick: EventHandler<MouseEv
 mod tests {
     use super::*;
 
+    /// The library's slot clips what is wider than the library, for its
+    /// slide; the Settings panel is wider than a narrow library. The menus
+    /// at its head are fixed, with no offsets, so they open where they are
+    /// and are not cut off at the library's edge.
+    #[test]
+    fn the_menus_at_the_head_of_the_library_are_not_clipped_by_its_slot() {
+        let styles = include_str!("../../assets/style.css");
+        let start = styles.find(".library-head .menu {").expect("a rule for the head's menus");
+        let rule = &styles[start..start + styles[start..].find('}').unwrap()];
+        for declaration in ["position: fixed", "top: auto", "left: auto"] {
+            assert!(rule.contains(declaration), "{declaration} in {rule}");
+        }
+        assert!(styles.contains(".panel-slot {") && styles.contains("overflow: hidden"), "the slot still clips its slide");
+    }
+
     /// A scene's ring fills with its status, as a chapter's with its scenes.
     #[test]
     fn a_scenes_ring_fills_with_its_status() {
