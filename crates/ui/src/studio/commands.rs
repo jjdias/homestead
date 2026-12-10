@@ -266,8 +266,8 @@ pub(super) fn clear_or_exit_focus(mut state: Signal<StudioState>) -> bool {
         state.write().map_query.clear();
         return true;
     }
-    if !state.read().search.is_empty() {
-        state.write().search.clear();
+    if !state.read().library_search().is_empty() {
+        state.write().library_search_mut().clear();
         return true;
     }
     if state.write().clear_keyword_filter() {

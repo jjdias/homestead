@@ -138,7 +138,7 @@ The library on the left has two tabs. **Book** holds the manuscript: books, part
 
 ### Finding things
 
-- The search at the top of the library (**Ctrl+F**) searches the scenes' titles, statuses, keywords, and text, and their chapters' names, and finds notes too. Every word typed must be there, and the last may be unfinished: "finch des" finds a scene with "Finch" and "desert".
+- The search at the top of the library (**Ctrl+F**) searches the scenes' titles, statuses, keywords, and text, and their chapters' names, in the Book tab, and the notes in the Notes tab. Each tab keeps its own search, so what you type in one leaves the other as it is; in one list, one search covers both. Every word typed must be there, and the last may be unfinished: "finch des" finds a scene with "Finch" and "desert".
 - **Go to** (**Ctrl+P**) opens a scene, chapter, part, book, folder, or note by part of its name, or of what it is in.
 - **Find a command** (**Ctrl+Shift+P**) runs any command by part of its name, and shows its shortcut, so the list is also a way to learn them.
 
@@ -177,7 +177,7 @@ Right-click a folder of notes for **New note from template**: a template is a no
 **Context**, the first tab of the panel on the right (**Ctrl+Alt+I**), is what you say about the chosen scene, chapter, part, or book: what it is for, what the reader should not know yet ("the reader should not trust Mara yet"), what happens. It is never compiled or counted.
 
 - **The context box** is free text, saved as you type. It is kept at the top of the item's file, right after its title, so anyone (or any AI) reading the file reads it first. Its first paragraph is the item's summary, which the outline, the mind map, and Copy context show. A `[[link]]` in it counts as a link.
-- **Connected**, under the box, lists the item's keywords and the notes it is tied to. Click a keyword to narrow the library to it, or a note to open it. The list is also written into the file, as `connected:`, for whoever reads it. **Project** → **Update connections** brings every file's list up to date, including files changed outside the program.
+- **Connected**, under the box, lists the item's keywords and the notes it is tied to. Click a keyword to narrow the Book tab to the scenes that carry it (it goes into the search as `#keyword`; click it again to let it go), or a note to open it. The list is also written into the file, as `connected:`, for whoever reads it. **Project** → **Update connections** brings every file's list up to date, including files changed outside the program.
 - **Notes in this scene** lists the notes that reach the scene: those linked to it, those its text mentions, and those linked to its chapter. **Named here** offers the notes whose names the text uses, each with **+** to link it. **Link a note…** links any other.
 - Under them: the status, keywords, color, **Include in compile**, **Diagnostics**, **Snapshots**, and **Move to trash**.
 - A note has no Context tab: its keywords and other names are at the top of its page, so its panel holds only the review tabs (see [Revise](#revise)).
@@ -267,9 +267,9 @@ Rest the pointer on a mark for its reason. Nothing changes the text. The marks s
 
 ### The keyword list
 
-**Keywords**, under the notes in the Notes tab, lists every keyword as a tree, with its color and how many items carry it, **By name** or **By use**. Click a keyword to narrow the library, the mind map, and the outline to it; click it again, or press **Escape**, to see everything. The pencil, or **F2**, renames a keyword on every item at once; renaming it to a keyword already in use merges the two. **Undo** in the notice puts them back.
+**Keywords**, under the notes in the Notes tab, lists every keyword as a tree, with its color and how many items carry it, **By name** or **By use**. Click a keyword to narrow the notes to it; click it again, or press **Escape**, to see everything. The Book tab is not narrowed by it: type `#keyword` in the Book tab's search, or save a filter, to narrow the scenes. The mind map and the outline have their own keyword menu. The pencil, or **F2**, renames a keyword on every item at once; renaming it to a keyword already in use merges the two. **Undo** in the notice puts them back.
 
-In the search, `#plot` asks for the keyword plot and `-#plot` leaves it out.
+In the search, `#plot` asks for the keyword plot and `-#plot` leaves it out. A keyword with spaces goes in quotes: `#"act two"`.
 
 ### Saved filters
 

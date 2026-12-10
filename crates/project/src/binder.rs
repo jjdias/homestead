@@ -1395,12 +1395,43 @@ pub struct KeywordQuery {
 }
 
 impl KeywordQuery {
+    /// How a search asks for `keyword`: `#plot`, or `#"act two"` for one
+    /// with spaces.
+    pub fn quoted(keyword: &str) -> String {
+        if keyword.contains(char::is_whitespace) {
+            format!("#\"{keyword}\"")
+        } else {
+            format!("#{keyword}")
+        }
+    }
+
     /// `#plot -#draft harbor` asks for `plot`, leaves out `draft`, and looks
-    /// for "harbor". A `#` with no keyword after it is text.
+    /// for "harbor". A keyword with spaces is quoted, `#"act two"`; a quote
+    /// left open runs to the end. A `#` with no keyword after it is text.
     pub fn parse(query: &str) -> Self {
         let mut parsed = Self::default();
         let mut words = Vec::new();
+        let mut tokens: Vec<String> = Vec::new();
+        let mut open = false;
         for word in query.split_whitespace() {
+            if open {
+                let last = tokens.last_mut().expect("an open quote has its token");
+                last.push(' ');
+                last.push_str(word.strip_suffix('"').unwrap_or(word));
+                open = !word.ends_with('"');
+                continue;
+            }
+            let quote = ["#\"", "-#\""].into_iter().find_map(|mark| word.strip_prefix(mark).map(|rest| (mark, rest)));
+            match quote {
+                Some((mark, rest)) => {
+                    let closed = !rest.is_empty() && rest.ends_with('"');
+                    tokens.push(format!("{}{}", &mark[..mark.len() - 1], rest.strip_suffix('"').unwrap_or(rest)));
+                    open = !closed;
+                }
+                None => tokens.push(word.to_string()),
+            }
+        }
+        for word in tokens.iter().map(String::as_str) {
             let (list, rest) = match word.strip_prefix("-#") {
                 Some(rest) => (&mut parsed.without, rest),
                 None => match word.strip_prefix('#') {
@@ -1933,6 +1964,18 @@ mod keyword_tests {
         assert_eq!(query.text, "/ harbor # the -#a//b night", "a # with no keyword is a word");
         assert_eq!(KeywordQuery::parse("harbor").text, "harbor");
         assert!(KeywordQuery::parse("#plot").text.is_empty());
+    }
+
+    #[test]
+    fn a_keyword_with_spaces_is_written_in_quotes() {
+        let query = KeywordQuery::parse(r#"#"act two" harbor -#"old draft""#);
+        assert_eq!(query.with, ["act two"]);
+        assert_eq!(query.without, ["old draft"]);
+        assert_eq!(query.text, "harbor");
+        let open = KeywordQuery::parse(r#"#"act two"#);
+        assert_eq!(open.with, ["act two"], "a quote left open runs to the end");
+        assert_eq!(KeywordQuery::quoted("act two"), r#"#"act two""#);
+        assert_eq!(KeywordQuery::quoted("plot/subplot"), "#plot/subplot");
     }
 
     /// `plot` covers `plot/subplot`, as a parent tag covers its children in

@@ -999,6 +999,16 @@ kbd {
 .menu-caret { width: 9px; height: 9px; }
 .library-sync { margin-left: auto; font-size: 12px; }
 .library .menu { left: 0; right: auto; }
+/* The library's slot clips what goes past the library, for its slide, and
+   the Settings panel is wider than a narrow library. Fixed, with no
+   offsets, a menu at the head opens where it is, under its button, and
+   over the page beside. */
+.library-head .menu {
+  position: fixed; top: auto; left: auto; margin-top: 4px;
+  /* The Settings panel is taller than a short window: it scrolls, and stops
+     short of the window's foot, below the head it opens from. */
+  max-height: calc(100vh - 13rem); overflow-y: auto; overflow-x: hidden;
+}
 .library-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 8px 16px; border-top: 1px solid var(--line); }
 .library-row {
   display: flex;
